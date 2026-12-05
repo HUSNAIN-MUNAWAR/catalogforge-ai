@@ -104,6 +104,7 @@ from .services.pipeline import (
 from .services.publisher import publish_mock, retry_mock
 
 settings = get_settings()
+settings.validate_runtime_security()
 
 ROLE_ORDER = {
     "Viewer": 0,
@@ -217,6 +218,8 @@ def require_user(
                 return user
         raise HTTPException(status_code=401, detail="Invalid, expired, or revoked API key.")
     if not authorization:
+        if settings.environment.lower() in {"production", "prod"}:
+            raise HTTPException(status_code=401, detail="Bearer token required in production.")
         return _initial_demo_user(db)
     if not authorization.lower().startswith("bearer "):
         raise HTTPException(status_code=401, detail="Bearer token required.")
